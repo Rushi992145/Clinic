@@ -1,0 +1,10 @@
+{
+  "description": "Streamline healthcare management with a comprehensive platform for patients, doctors, receptionists, and admins, offering real-time appointment tracking and secure access to medical records.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
