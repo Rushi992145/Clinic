@@ -1,5 +1,6 @@
 import { Star, MessageSquare } from 'lucide-react';
-import { Card, CardContent } from '@/components/ui/card';
+import { CardContent } from '@/components/ui/card';
+import { AdminListingCard } from '@/components/common/AdminListingCard';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { PageHeader } from '@/components/common/PageHeader';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -21,7 +22,7 @@ export default function AdminFeedback() {
       ) : (
         <div className="space-y-4">
           {data.data.map((f) => (
-            <Card key={f.id}>
+            <AdminListingCard key={f.id}>
               <CardContent className="p-4">
                 <div className="flex items-start gap-3">
                   <Avatar className="h-10 w-10">
@@ -43,7 +44,7 @@ export default function AdminFeedback() {
                   </div>
                 </div>
               </CardContent>
-            </Card>
+            </AdminListingCard>
           ))}
         </div>
       )}

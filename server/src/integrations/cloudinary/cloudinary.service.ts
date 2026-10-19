@@ -100,16 +100,19 @@ export class CloudinaryService {
     });
   }
 
-  getSignedUrl(publicId: string, resourceType = 'raw'): string {
+  getSignedUrl(publicId: string, resourceType = 'raw', fileName?: string): string {
     if (!this.configured) {
       return `https://res.cloudinary.com/demo/${resourceType}/upload/${publicId}`;
     }
-    return cloudinary.url(publicId, {
-      resource_type: resourceType,
+    const format = fileName?.split('.').pop()?.toLowerCase()
+      || publicId.split('.').pop()?.toLowerCase()
+      || 'pdf';
+
+    return cloudinary.utils.private_download_url(publicId, format, {
+      resource_type: resourceType as 'image' | 'video' | 'raw',
       type: 'authenticated',
-      sign_url: true,
-      secure: true,
       expires_at: Math.floor(Date.now() / 1000) + 3600,
+      attachment: false,
     });
   }
 }

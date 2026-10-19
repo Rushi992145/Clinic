@@ -57,6 +57,7 @@ export default function ReceptionistAppointments() {
             <SelectItem value="PENDING">Pending</SelectItem>
             <SelectItem value="CONFIRMED">Confirmed</SelectItem>
             <SelectItem value="CHECKED_IN">Checked In</SelectItem>
+            <SelectItem value="WAITING">Waiting</SelectItem>
             <SelectItem value="COMPLETED">Completed</SelectItem>
           </SelectContent>
         </Select>

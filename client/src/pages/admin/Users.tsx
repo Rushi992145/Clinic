@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Search, Users, ToggleLeft } from 'lucide-react';
 import { toast } from 'sonner';
 import { Input } from '@/components/ui/input';
-import { Card, CardContent } from '@/components/ui/card';
+import { CardContent } from '@/components/ui/card';
+import { AdminListingCard } from '@/components/common/AdminListingCard';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -29,7 +30,7 @@ export default function AdminUsers() {
 
   const handleToggle = async (id: string, name: string, isActive: boolean) => {
     try {
-      await toggleActive(id).unwrap();
+      await toggleActive({ id, isActive: !isActive }).unwrap();
       toast.success(`${name} ${isActive ? 'deactivated' : 'activated'}`);
     } catch {
       toast.error('Failed to update user');
@@ -71,7 +72,7 @@ export default function AdminUsers() {
       ) : (
         <div className="space-y-2">
           {data.data.map((u) => (
-            <Card key={u.id} className={!u.isActive ? 'opacity-60' : ''}>
+            <AdminListingCard key={u.id} className={!u.isActive ? 'opacity-60' : ''}>
               <CardContent className="flex items-center gap-3 p-4">
                 <Avatar className="h-9 w-9 flex-shrink-0">
                   <AvatarFallback className="text-xs bg-muted">{getInitials(u.name)}</AvatarFallback>
@@ -94,7 +95,7 @@ export default function AdminUsers() {
                   {u.isActive ? 'Deactivate' : 'Activate'}
                 </Button>
               </CardContent>
-            </Card>
+            </AdminListingCard>
           ))}
         </div>
       )}

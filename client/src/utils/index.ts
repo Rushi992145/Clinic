@@ -48,10 +48,10 @@ export function getAppointmentStatusColor(status: AppointmentStatus): string {
     PENDING: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400',
     CONFIRMED: 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400',
     CHECKED_IN: 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-400',
-    CONSULTATION_STARTED: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-900/30 dark:text-indigo-400',
+    WAITING: 'bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-400',
+    IN_CONSULTATION: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-900/30 dark:text-indigo-400',
     COMPLETED: 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400',
     CANCELLED: 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400',
-    RESCHEDULED: 'bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-400',
     NO_SHOW: 'bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-400',
   };
   return map[status] ?? 'bg-gray-100 text-gray-800';
@@ -61,6 +61,20 @@ export function formatFileSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+/** Normalize MongoDB id fields (string, ObjectId, or populated doc) to a string id. */
+export function resolveRefId(value: unknown): string | undefined {
+  if (value == null || value === '') return undefined;
+  if (typeof value === 'string') return value;
+  if (typeof value === 'object') {
+    const obj = value as { id?: string; _id?: { toString?: () => string } | string };
+    if (typeof obj.id === 'string' && obj.id) return obj.id;
+    if (obj._id != null) {
+      return typeof obj._id === 'string' ? obj._id : obj._id.toString?.();
+    }
+  }
+  return undefined;
 }
 
 export function getInitials(name: string): string {

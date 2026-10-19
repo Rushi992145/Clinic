@@ -5,10 +5,10 @@ const STATUS_LABELS: Record<AppointmentStatus, string> = {
   PENDING: 'Pending',
   CONFIRMED: 'Confirmed',
   CHECKED_IN: 'Checked In',
-  CONSULTATION_STARTED: 'In Consultation',
+  WAITING: 'Waiting',
+  IN_CONSULTATION: 'In Consultation',
   COMPLETED: 'Completed',
   CANCELLED: 'Cancelled',
-  RESCHEDULED: 'Rescheduled',
   NO_SHOW: 'No Show',
 };
 

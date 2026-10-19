@@ -29,7 +29,7 @@ export class DoctorsService {
       throw new ForbiddenException('Only admin can create doctors');
     }
     const mobile = normalizeMobileNumber(dto.mobileNumber);
-    if (await this.usersService.findByMobile(mobile)) {
+    if (await this.usersService.findByMobile(mobile, Role.DOCTOR)) {
       throw new ConflictException('Mobile number already registered');
     }
 
@@ -48,7 +48,7 @@ export class DoctorsService {
       experienceYears: dto.experienceYears || 0,
       bio: dto.bio,
       consultationFee: dto.consultationFee || 0,
-      clinicId: dto.clinicId ? toObjectId(dto.clinicId) : undefined,
+      clinicId: toObjectId(dto.clinicId),
       isAvailable: true,
     });
 
@@ -71,6 +71,7 @@ export class DoctorsService {
   async findAll(params: {
     specialization?: string;
     search?: string;
+    isAvailable?: boolean;
     page?: number;
     limit?: number;
   }) {
@@ -80,6 +81,9 @@ export class DoctorsService {
 
     if (params.specialization) {
       filter.specializationIds = toObjectId(params.specialization);
+    }
+    if (params.isAvailable !== undefined) {
+      filter.isAvailable = params.isAvailable;
     }
 
     let doctorIds: string[] | undefined;
@@ -125,9 +129,16 @@ export class DoctorsService {
     return { message: 'Doctor retrieved', data: profile };
   }
 
-  async getByUserId(userId: string) {
+  /** Resolve doctor profile by user id or doctor profile document id. */
+  async getByUserId(doctorId: string) {
     const profile = await this.doctorModel
-      .findOne({ userId: toObjectId(userId), isDeleted: false })
+      .findOne({
+        $or: [
+          { userId: toObjectId(doctorId, 'doctorId') },
+          { _id: toObjectId(doctorId, 'doctorId') },
+        ],
+        isDeleted: false,
+      })
       .populate('specializationIds')
       .populate('clinicId');
     if (!profile) throw new NotFoundException('Doctor profile not found');
@@ -199,5 +210,28 @@ export class DoctorsService {
     if (!isActive) profile.isAvailable = false;
     await profile.save();
     return { message: `Doctor ${isActive ? 'activated' : 'deactivated'}`, data: profile };
+  }
+
+  async remove(id: string, actor: AuthUser) {
+    if (actor.role !== Role.ADMIN) throw new ForbiddenException();
+    const profile = await this.doctorModel.findOne({
+      $or: [{ _id: toObjectId(id) }, { userId: toObjectId(id) }],
+      isDeleted: false,
+    });
+    if (!profile) throw new NotFoundException('Doctor not found');
+
+    profile.isDeleted = true;
+    profile.isAvailable = false;
+    await profile.save();
+    await this.usersService.setActiveStatus(profile.userId.toString(), false);
+    await this.auditLogsService.log({
+      actorId: actor.userId,
+      actorRole: actor.role,
+      action: AuditAction.DOCTOR_DELETED,
+      entityType: 'Doctor',
+      entityId: profile.userId.toString(),
+    });
+
+    return { message: 'Doctor removed', data: null };
   }
 }

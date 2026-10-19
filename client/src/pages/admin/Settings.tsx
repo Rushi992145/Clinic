@@ -29,7 +29,11 @@ export default function AdminSettings() {
 
   const onSubmit = async (data: NotifForm) => {
     try {
-      await sendNotification({ title: data.title, message: data.message, targetRole: data.targetRole || undefined }).unwrap();
+      await sendNotification({
+        title: data.title,
+        message: data.message,
+        targetRole: data.targetRole && data.targetRole !== 'all' ? data.targetRole : undefined,
+      }).unwrap();
       toast.success('Notification sent');
       reset();
     } catch {

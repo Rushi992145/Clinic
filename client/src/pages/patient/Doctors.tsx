@@ -98,11 +98,12 @@ export default function PatientDoctors() {
                 <Button
                   className="w-full gap-2"
                   size="sm"
-                  disabled={!doc.isAvailable}
+                  disabled={!doc.isAvailable || !doc.clinicId}
                   onClick={() => setSelectedDoctor(doc)}
+                  title={!doc.clinicId ? 'This doctor is not assigned to a clinic yet' : undefined}
                 >
                   <Calendar className="h-4 w-4" />
-                  {doc.isAvailable ? 'Book Appointment' : 'Unavailable'}
+                  {!doc.isAvailable ? 'Unavailable' : !doc.clinicId ? 'Booking unavailable' : 'Book Appointment'}
                 </Button>
               </CardContent>
             </Card>
@@ -119,7 +120,7 @@ export default function PatientDoctors() {
       )}
 
       <Dialog open={!!selectedDoctor} onOpenChange={(o) => !o && setSelectedDoctor(null)}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Book Appointment</DialogTitle>
           </DialogHeader>

@@ -42,7 +42,7 @@ export default function DoctorConsultations() {
   });
   const { fields, append, remove } = useFieldArray({ control: rxForm.control, name: 'medicines' });
 
-  const checkedInApts = todayApts?.filter(a => ['CHECKED_IN', 'CONSULTATION_STARTED'].includes(a.status)) ?? [];
+  const checkedInApts = todayApts?.filter(a => ['WAITING', 'CHECKED_IN', 'IN_CONSULTATION'].includes(a.status)) ?? [];
 
   const handleStart = async (apt: Appointment) => {
     try {
@@ -112,7 +112,7 @@ export default function DoctorConsultations() {
                       <p className="text-xs text-muted-foreground">{formatTime(apt.slot?.startTime)} · {apt.reason}</p>
                     </div>
                     <Button size="sm" onClick={() => handleStart(apt)} loading={isStarting}>
-                      {apt.status === 'CONSULTATION_STARTED' ? 'Resume' : 'Start'}
+                      {apt.status === 'IN_CONSULTATION' ? 'Resume' : 'Start'}
                     </Button>
                   </CardContent>
                 </Card>

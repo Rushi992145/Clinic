@@ -8,12 +8,19 @@ import {
   Param,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { IsOptional, IsString } from 'class-validator';
 import { PatientsService } from './patients.service';
 import { RegisterPatientDto, UpdatePatientProfileDto } from './dto/patient.dto';
 import { CurrentUser, Roles } from '../common/decorators';
 import type { AuthUser } from '../common/decorators';
 import { Role } from '../common/enums';
 import { PaginationQueryDto } from '../common/dto/pagination.dto';
+
+class SearchPatientsQueryDto extends PaginationQueryDto {
+  @IsOptional()
+  @IsString()
+  search?: string;
+}
 
 @ApiTags('Patients')
 @ApiBearerAuth()
@@ -98,14 +105,12 @@ export class PatientsController {
 
   @Get('search')
   @Roles(Role.ADMIN, Role.RECEPTIONIST, Role.DOCTOR)
-  search(
-    @Query('search') search: string,
-    @Query() pagination: PaginationQueryDto,
-  ) {
+  search(@Query() query: SearchPatientsQueryDto, @CurrentUser() user: AuthUser) {
     return this.patientsService.searchPatients(
-      search || '',
-      pagination.page,
-      pagination.limit,
+      query.search || '',
+      query.page,
+      query.limit,
+      user,
     );
   }
 

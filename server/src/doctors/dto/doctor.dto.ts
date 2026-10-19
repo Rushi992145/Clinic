@@ -58,10 +58,9 @@ export class CreateDoctorDto {
   @Min(0)
   consultationFee?: number;
 
-  @ApiPropertyOptional()
-  @IsOptional()
+  @ApiProperty({ description: 'Clinic where this doctor practices (required for patient booking)' })
   @IsMongoId()
-  clinicId?: string;
+  clinicId!: string;
 }
 
 export class UpdateDoctorDto {

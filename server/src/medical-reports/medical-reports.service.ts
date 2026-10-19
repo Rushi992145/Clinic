@@ -16,6 +16,7 @@ import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import { UsersService } from '../users/users.service';
 import { Appointment, AppointmentDocument } from '../appointments/schemas/appointment.schema';
 import { NotificationsService } from '../notifications/notifications.service';
+import { buildPagination, getSkip } from '../common/dto/pagination.dto';
 
 @Injectable()
 export class MedicalReportsService {
@@ -35,7 +36,7 @@ export class MedicalReportsService {
   async upload(
     file: Express.Multer.File,
     body: {
-      patientId: string;
+      patientId?: string;
       appointmentId?: string;
       title?: string;
       description?: string;
@@ -46,19 +47,18 @@ export class MedicalReportsService {
     if (!file) throw new BadRequestException('File is required');
     this.cloudinaryService.validateFile(file);
 
-    const patient = await this.usersService.findById(body.patientId);
+    const patientId = actor.role === Role.PATIENT ? actor.userId : body.patientId;
+    if (!patientId) throw new BadRequestException('Patient ID is required');
+
+    const patient = await this.usersService.findById(patientId);
     if (patient.role !== Role.PATIENT) {
       throw new BadRequestException('Medical files must belong to a valid patient');
-    }
-
-    if (actor.role === Role.PATIENT && actor.userId !== body.patientId) {
-      throw new ForbiddenException('Cannot upload for another patient');
     }
 
     if (actor.role === Role.DOCTOR) {
       const treated = await this.appointmentModel.exists({
         doctorId: toObjectId(actor.userId),
-        patientId: toObjectId(body.patientId),
+        patientId: toObjectId(patientId),
       });
       if (!treated) throw new ForbiddenException('Not authorized for this patient');
     }
@@ -70,7 +70,7 @@ export class MedicalReportsService {
     const uploaded = await this.cloudinaryService.uploadPrivate(file);
 
     const report = await this.reportModel.create({
-      patientId: toObjectId(body.patientId),
+      patientId: toObjectId(patientId),
       uploadedBy: toObjectId(actor.userId),
       appointmentId: body.appointmentId ? toObjectId(body.appointmentId) : undefined,
       fileName: file.originalname,
@@ -102,7 +102,7 @@ export class MedicalReportsService {
     });
 
     void this.notificationsService.createAndSend({
-      userId: body.patientId,
+      userId: patientId,
       type: NotificationType.MEDICAL_REPORT_AVAILABLE,
       channel: NotificationChannel.IN_APP,
       title: 'Medical Report Available',
@@ -111,6 +111,37 @@ export class MedicalReportsService {
     });
 
     return { message: 'Medical report uploaded', data: report };
+  }
+
+  async findMine(actor: AuthUser, page = 1, limit = 20) {
+    const filter: Record<string, unknown> = { isDeleted: false };
+    if (actor.role === Role.PATIENT) filter.patientId = toObjectId(actor.userId);
+    if (actor.role === Role.DOCTOR) filter.uploadedBy = toObjectId(actor.userId);
+
+    const [reports, total] = await Promise.all([
+      this.reportModel
+        .find(filter)
+        .sort({ createdAt: -1 })
+        .skip(getSkip(page, limit))
+        .limit(limit)
+        .exec(),
+      this.reportModel.countDocuments(filter),
+    ]);
+
+    return {
+      message: 'Medical reports retrieved',
+      data: {
+        data: reports.map((report) => ({
+          ...report.toObject(),
+          signedUrl: this.cloudinaryService.getSignedUrl(
+            report.publicId,
+            report.resourceType,
+            report.fileName,
+          ),
+        })),
+        pagination: buildPagination(page, limit, total),
+      },
+    };
   }
 
   async findOne(id: string, actor: AuthUser) {
@@ -124,6 +155,7 @@ export class MedicalReportsService {
     const signedUrl = this.cloudinaryService.getSignedUrl(
       report.publicId,
       report.resourceType,
+      report.fileName,
     );
 
     return {

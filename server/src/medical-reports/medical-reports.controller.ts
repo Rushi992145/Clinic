@@ -7,6 +7,7 @@ import {
   Body,
   UploadedFile,
   UseInterceptors,
+  Query,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiBody, ApiConsumes, ApiTags } from '@nestjs/swagger';
@@ -16,10 +17,12 @@ import { CurrentUser, Roles } from '../common/decorators';
 import type { AuthUser } from '../common/decorators';
 import { Role } from '../common/enums';
 import { IsMongoId, IsOptional, IsString } from 'class-validator';
+import { PaginationQueryDto } from '../common/dto/pagination.dto';
 
 class UploadReportDto {
+  @IsOptional()
   @IsMongoId()
-  patientId!: string;
+  patientId?: string;
 
   @IsOptional()
   @IsMongoId()
@@ -64,7 +67,7 @@ export class MedicalReportsController {
         description: { type: 'string' },
         reportType: { type: 'string' },
       },
-      required: ['file', 'patientId'],
+      required: ['file'],
     },
   })
   upload(
@@ -73,6 +76,12 @@ export class MedicalReportsController {
     @CurrentUser() user: AuthUser,
   ) {
     return this.service.upload(file, body, user);
+  }
+
+  @Get()
+  @Roles(Role.ADMIN, Role.DOCTOR, Role.PATIENT)
+  findMine(@CurrentUser() user: AuthUser, @Query() pagination: PaginationQueryDto) {
+    return this.service.findMine(user, pagination.page, pagination.limit);
   }
 
   @Get(':id')

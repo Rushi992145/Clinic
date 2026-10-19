@@ -12,8 +12,8 @@ import { formatDate, formatTime } from '@/utils';
 
 export default function PatientDashboard() {
   const { user } = useAuth();
-  const { data: appointments, isLoading: aptsLoading } = useGetAppointmentsQuery({ limit: 5 });
-  const { data: prescriptions, isLoading: rxLoading } = useGetPrescriptionsQuery({});
+  const { data: appointments, isLoading: aptsLoading } = useGetAppointmentsQuery({ limit: 100 });
+  const { data: prescriptions, isLoading: rxLoading } = useGetPrescriptionsQuery({ limit: 100 });
 
   const appointmentList: any[] = Array.isArray(appointments?.data)
     ? appointments.data
@@ -23,7 +23,7 @@ export default function PatientDashboard() {
 
   const totalAppointments = appointments?.total ?? (appointments as any)?.data?.pagination?.total ?? appointmentList.length;
   const upcoming = appointmentList.filter(
-    (a: any) => ['PENDING', 'CONFIRMED', 'CHECKED_IN'].includes(a.status),
+    (a: any) => ['PENDING', 'CONFIRMED', 'CHECKED_IN', 'WAITING'].includes(a.status),
   );
   const completedCount = appointmentList.filter((a: any) => a.status === 'COMPLETED').length;
 

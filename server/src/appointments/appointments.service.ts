@@ -15,7 +15,7 @@ import {
   CancelAppointmentDto,
 } from './dto/appointment.dto';
 import { AppointmentStatus, AppointmentType, Role, AuditAction, NotificationType } from '../common/enums';
-import { toObjectId } from '../common/utils';
+import { toObjectId, refIdToString } from '../common/utils';
 import { AuthUser } from '../common/decorators';
 import { UsersService } from '../users/users.service';
 import { DoctorsService } from '../doctors/doctors.service';
@@ -69,12 +69,17 @@ export class AppointmentsService {
       throw new BadRequestException('Invalid or inactive patient');
     }
 
-    const doctorUser = await this.usersService.findById(dto.doctorId);
+    const doctorProfile = await this.doctorsService.getByUserId(dto.doctorId);
+    const doctorUserId = refIdToString(doctorProfile.userId);
+    if (!doctorUserId) {
+      throw new BadRequestException('Invalid doctor');
+    }
+
+    const doctorUser = await this.usersService.findById(doctorUserId);
     if (doctorUser.role !== Role.DOCTOR || !doctorUser.isActive) {
       throw new BadRequestException('Cannot book with inactive doctor');
     }
 
-    const doctorProfile = await this.doctorsService.getByUserId(dto.doctorId);
     if (!doctorProfile.isAvailable) {
       throw new BadRequestException('Doctor is not available for booking');
     }
@@ -90,7 +95,7 @@ export class AppointmentsService {
 
     // Validate slot availability
     const slotsResult = await this.schedulesService.getAvailableSlots({
-      doctorId: dto.doctorId,
+      doctorId: doctorUserId,
       date: dateOnly,
       clinicId: dto.clinicId,
     });
@@ -108,7 +113,7 @@ export class AppointmentsService {
     try {
       const appointment = await this.appointmentModel.create({
         patientId: toObjectId(dto.patientId),
-        doctorId: toObjectId(dto.doctorId),
+        doctorId: toObjectId(doctorUserId),
         clinicId: toObjectId(dto.clinicId),
         date: dateOnly,
         startTime: dto.startTime,
@@ -196,12 +201,14 @@ export class AppointmentsService {
 
     return {
       message: 'Appointments retrieved',
-      data,
-      total,
-      page: pagination.page,
-      limit: pagination.limit,
-      totalPages: pagination.totalPages,
+      data: { data, pagination },
     };
+  }
+
+  async findToday(actor: AuthUser) {
+    const tz = this.configService.get<string>('app.timezone') || 'Asia/Kolkata';
+    const today = new Date().toLocaleDateString('en-CA', { timeZone: tz });
+    return this.findAll(actor, { date: today, page: 1, limit: 100 });
   }
 
   async findOne(id: string, actor: AuthUser) {
@@ -335,6 +342,29 @@ export class AppointmentsService {
     return { message: 'Patient checked in', data: appointment };
   }
 
+  async updatePendingStatus(id: string, status: AppointmentStatus, actor: AuthUser) {
+    if (![Role.ADMIN, Role.RECEPTIONIST].includes(actor.role)) {
+      throw new ForbiddenException('Only admin or receptionist can confirm appointments');
+    }
+    if (status !== AppointmentStatus.CONFIRMED) {
+      throw new BadRequestException('Only pending appointments can be confirmed');
+    }
+
+    const appointment = await this.getDocument(id);
+    if (appointment.status !== AppointmentStatus.PENDING) {
+      throw new BadRequestException(`Cannot confirm appointment from status ${appointment.status}`);
+    }
+
+    appointment.status = AppointmentStatus.CONFIRMED;
+    await appointment.save();
+    this.gateway.emitAppointmentEvent('appointment.confirmed', appointment);
+    void this.notificationsService.notifyAppointmentEvent(
+      appointment,
+      NotificationType.APPOINTMENT_CONFIRMED,
+    );
+    return { message: 'Appointment confirmed', data: appointment };
+  }
+
   async start(id: string, actor: AuthUser) {
     const appointment = await this.getAuthorized(id, actor);
     if (actor.role === Role.DOCTOR && actor.userId !== appointment.doctorId.toString()) {
@@ -404,6 +434,28 @@ export class AppointmentsService {
 
     const data = await this.appointmentModel
       .find(filter)
+      .sort({ queuePosition: 1, checkedInAt: 1 })
+      .populate('patientId', 'fullName mobileNumber')
+      .populate('doctorId', 'fullName');
+
+    return { message: 'Queue retrieved', data };
+  }
+
+  async getTodayQueue() {
+    const tz = this.configService.get<string>('app.timezone') || 'Asia/Kolkata';
+    const date = new Date().toLocaleDateString('en-CA', { timeZone: tz });
+    const data = await this.appointmentModel
+      .find({
+        date,
+        status: {
+          $in: [
+            AppointmentStatus.WAITING,
+            AppointmentStatus.CHECKED_IN,
+            AppointmentStatus.IN_CONSULTATION,
+          ],
+        },
+        isDeleted: false,
+      })
       .sort({ queuePosition: 1, checkedInAt: 1 })
       .populate('patientId', 'fullName mobileNumber')
       .populate('doctorId', 'fullName');

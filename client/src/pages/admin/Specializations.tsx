@@ -7,7 +7,8 @@ import { z } from 'zod/v4';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
+import { CardContent } from '@/components/ui/card';
+import { AdminListingCard } from '@/components/common/AdminListingCard';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -19,6 +20,7 @@ import { useGetSpecializationsQuery, useCreateSpecializationMutation, useUpdateS
 import type { Specialization } from '@/types';
 
 const schema = z.object({
+  code: z.string().trim().min(2, 'Code required').max(20, 'Code too long'),
   name: z.string().min(2, 'Name required'),
   description: z.string().optional(),
   isActive: z.boolean().optional(),
@@ -35,8 +37,8 @@ export default function AdminSpecializations() {
 
   const { register, handleSubmit, formState: { errors }, reset } = useForm<FormData>({ resolver: zodResolver(schema) });
 
-  const openCreate = () => { setEditing(null); reset({ name: '', description: '' }); setIsOpen(true); };
-  const openEdit = (s: Specialization) => { setEditing(s); reset({ name: s.name, description: s.description ?? '', isActive: s.isActive }); setIsOpen(true); };
+  const openCreate = () => { setEditing(null); reset({ code: '', name: '', description: '' }); setIsOpen(true); };
+  const openEdit = (s: Specialization) => { setEditing(s); reset({ code: s.code ?? '', name: s.name, description: s.description ?? '', isActive: s.isActive }); setIsOpen(true); };
 
   const onSubmit = async (data: FormData) => {
     try {
@@ -44,7 +46,7 @@ export default function AdminSpecializations() {
         await update({ id: editing.id, name: data.name, description: data.description, isActive: data.isActive ?? true }).unwrap();
         toast.success('Updated');
       } else {
-        await create({ name: data.name, description: data.description }).unwrap();
+        await create({ code: data.code, name: data.name, description: data.description }).unwrap();
         toast.success('Created');
       }
       setIsOpen(false);
@@ -68,7 +70,7 @@ export default function AdminSpecializations() {
       ) : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {specializations.map((s) => (
-            <Card key={s.id}>
+            <AdminListingCard key={s.id}>
               <CardContent className="flex items-center gap-3 p-4">
                 <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
                   <Activity className="h-5 w-5 text-primary" />
@@ -82,7 +84,7 @@ export default function AdminSpecializations() {
                   <Pencil className="h-3.5 w-3.5" />
                 </Button>
               </CardContent>
-            </Card>
+            </AdminListingCard>
           ))}
         </div>
       )}
@@ -91,6 +93,9 @@ export default function AdminSpecializations() {
         <DialogContent>
           <DialogHeader><DialogTitle>{editing ? 'Edit' : 'Add'} Specialization</DialogTitle></DialogHeader>
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+            <FormField label="Code" error={errors.code?.message} required>
+              <Input {...register('code')} placeholder="CARDIOLOGY" className="uppercase" />
+            </FormField>
             <FormField label="Name" error={errors.name?.message} required>
               <Input {...register('name')} placeholder="Cardiology" />
             </FormField>

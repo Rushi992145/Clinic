@@ -75,6 +75,27 @@ describe('OtpService', () => {
     expect(created.otpHash).not.toBe(result.devOtp);
   });
 
+  it('does not send SMS in development even when Twilio is enabled', async () => {
+    const originalGet = configService.get;
+    configService.get = jest.fn((key: string) => {
+      if (key === 'app.twilio') {
+        return {
+          accountSid: 'AC123',
+          authToken: 'auth123',
+          smsFrom: '+13252084334',
+          enabled: true,
+        };
+      }
+      return originalGet(key);
+    });
+
+    const twilio = jest.requireMock('twilio').default as jest.Mock;
+    const result = await service.sendOtp('9876543210');
+
+    expect(result.devOtp).toMatch(/^\d{6}$/);
+    expect(twilio).not.toHaveBeenCalled();
+  });
+
   it('sends OTP via Twilio SMS in production', async () => {
     configService.get = jest.fn((key: string) => {
       if (key === 'app.otp') {

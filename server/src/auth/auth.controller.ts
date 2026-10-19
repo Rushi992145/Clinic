@@ -11,7 +11,13 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { Request } from 'express';
 import { AuthService } from './auth.service';
-import { SendOtpDto, VerifyOtpDto, RefreshTokenDto, LoginDto } from './dto/auth.dto';
+import {
+  SendOtpDto,
+  VerifyOtpDto,
+  RefreshTokenDto,
+  LoginDto,
+  StaffActivationDto,
+} from './dto/auth.dto';
 import { Public, CurrentUser } from '../common/decorators';
 import type { AuthUser } from '../common/decorators';
 
@@ -27,6 +33,29 @@ export class AuthController {
   @ApiOperation({ summary: 'Send OTP to mobile number' })
   sendOtp(@Body() dto: SendOtpDto) {
     return this.authService.sendOtp(dto.mobileNumber);
+  }
+
+  @Public()
+  @Post('staff/activation/send-otp')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
+  @ApiOperation({ summary: 'Send an activation OTP to an eligible staff account' })
+  sendStaffActivationOtp(@Body() dto: SendOtpDto) {
+    return this.authService.sendStaffActivationOtp(dto.mobileNumber);
+  }
+
+  @Public()
+  @Post('staff/activation/complete')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @ApiOperation({ summary: 'Verify staff activation OTP and set the initial password' })
+  activateStaffAccount(@Body() dto: StaffActivationDto, @Req() req: Request) {
+    return this.authService.activateStaffAccount(
+      dto.mobileNumber,
+      dto.otp,
+      dto.password,
+      { ipAddress: req.ip, userAgent: req.headers['user-agent'] },
+    );
   }
 
   @Public()

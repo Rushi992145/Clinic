@@ -43,7 +43,7 @@ export class PatientsService {
     }
 
     const mobile = normalizeMobileNumber(dto.mobileNumber);
-    const existing = await this.usersService.findByMobile(mobile);
+    const existing = await this.usersService.findByMobile(mobile, Role.PATIENT);
     if (existing) throw new ConflictException('Mobile number already registered');
 
     const user = await this.usersService.create({
@@ -186,9 +186,16 @@ export class PatientsService {
         .exec(),
       this.medicalRecordModel.countDocuments(filter),
     ]);
+    const sanitized = data.map((record) => {
+      const value = record.toObject();
+      if (value.consultationId && typeof value.consultationId === 'object') {
+        delete (value.consultationId as { doctorNotes?: string }).doctorNotes;
+      }
+      return value;
+    });
     return {
       message: 'Medical records retrieved',
-      data: { data, pagination: buildPagination(page, limit, total) },
+      data: { data: sanitized, pagination: buildPagination(page, limit, total) },
     };
   }
 
@@ -209,14 +216,27 @@ export class PatientsService {
     };
   }
 
-  async searchPatients(search: string, page = 1, limit = 20) {
+  async searchPatients(search: string, page = 1, limit = 20, actor?: AuthUser) {
+    const userIds = actor?.role === Role.DOCTOR
+      ? (await this.appointmentModel.distinct('patientId', {
+          doctorId: toObjectId(actor.userId),
+          isDeleted: false,
+        })).map((id) => id.toString())
+      : undefined;
     const users = await this.usersService.searchUsers({
       search,
       role: Role.PATIENT,
       page,
       limit,
+      userIds,
     });
-    return { message: 'Patients found', data: users };
+    return {
+      message: 'Patients found',
+      data: {
+        data: users.data.map((user) => this.usersService.toSafeUser(user)),
+        pagination: users.pagination,
+      },
+    };
   }
 
   async getPatientBasicInfo(patientId: string, actor: AuthUser) {

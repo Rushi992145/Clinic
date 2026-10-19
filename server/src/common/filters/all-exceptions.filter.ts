@@ -48,7 +48,11 @@ export class AllExceptionsFilter implements ExceptionFilter {
       (exception as MongoError).code === 11000
     ) {
       status = HttpStatus.CONFLICT;
-      message = 'Duplicate key: resource already exists';
+      const keyPattern = (exception as MongoError & { keyPattern?: Record<string, unknown> }).keyPattern;
+      const fields = keyPattern ? Object.keys(keyPattern) : [];
+      message = fields.length
+        ? `Duplicate value for field(s): ${fields.join(', ')}`
+        : 'Duplicate key: resource already exists';
       error = 'Conflict';
     } else if (exception instanceof Error) {
       this.logger.error(exception.message, exception.stack);

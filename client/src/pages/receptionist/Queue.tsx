@@ -48,8 +48,8 @@ export default function ReceptionistQueue() {
                       <p className="text-sm font-medium truncate">{apt.patient?.user?.name}</p>
                       <p className="text-xs text-muted-foreground">Dr. {apt.doctor?.user?.name} · {formatTime(apt.slot?.startTime)}</p>
                     </div>
-                    <Badge variant={apt.status === 'CHECKED_IN' ? 'default' : 'secondary'} className="text-xs">
-                      {apt.status === 'CHECKED_IN' ? 'Waiting' : 'In Consult'}
+                    <Badge variant={apt.status === 'IN_CONSULTATION' ? 'default' : 'secondary'} className="text-xs">
+                      {apt.status === 'IN_CONSULTATION' ? 'In Consultation' : 'Waiting'}
                     </Badge>
                   </div>
                 ))}

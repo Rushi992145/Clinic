@@ -72,4 +72,5 @@ export class UpdateConsultationDto {
   @IsOptional() @IsString() doctorNotes?: string;
   @IsOptional() @IsString() treatmentPlan?: string;
   @IsOptional() @IsDateString() followUpDate?: string;
+  @IsOptional() @IsString() followUpNotes?: string;
 }

@@ -8,6 +8,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 // Auth
 const LoginPage = lazy(() => import('@/features/auth/LoginPage'));
 const RegisterPage = lazy(() => import('@/features/auth/RegisterPage'));
+const StaffActivationPage = lazy(() => import('@/features/auth/StaffActivationPage'));
 
 // Public
 const HomePage = lazy(() => import('@/pages/public/HomePage'));
@@ -89,6 +90,7 @@ export function AppRoutes() {
         {/* Auth */}
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
+        <Route path="/activate-staff" element={<StaffActivationPage />} />
 
         {/* App */}
         <Route

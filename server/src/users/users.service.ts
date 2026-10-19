@@ -49,7 +49,7 @@ export class UsersService {
 
   async create(input: CreateUserInput): Promise<UserDocument> {
     const mobileNumber = normalizeMobileNumber(input.mobileNumber);
-    const existing = await this.userModel.findOne({ mobileNumber, isDeleted: false });
+    const existing = await this.userModel.findOne({ mobileNumber, role: input.role, isDeleted: false });
     if (existing) {
       throw new ConflictException('Mobile number already registered');
     }
@@ -84,9 +84,40 @@ export class UsersService {
     return user;
   }
 
-  async findByMobile(mobileNumber: string): Promise<UserDocument | null> {
+  async findByMobile(mobileNumber: string, role?: Role): Promise<UserDocument | null> {
     const normalized = normalizeMobileNumber(mobileNumber);
-    return this.userModel.findOne({ mobileNumber: normalized, isDeleted: false });
+    return this.userModel.findOne({
+      mobileNumber: normalized,
+      ...(role ? { role } : {}),
+      isDeleted: false,
+    });
+  }
+
+  async findPendingStaffActivation(mobileNumber: string): Promise<UserDocument | null> {
+    const normalized = normalizeMobileNumber(mobileNumber);
+    return this.userModel.findOne({
+      mobileNumber: normalized,
+      role: { $in: [Role.DOCTOR, Role.RECEPTIONIST] },
+      isActive: true,
+      isDeleted: false,
+      $or: [{ passwordHash: { $exists: false } }, { passwordHash: null }],
+    });
+  }
+
+  async setInitialStaffPassword(userId: string, passwordHash: string): Promise<UserDocument | null> {
+    return this.userModel
+      .findOneAndUpdate(
+        {
+          _id: toObjectId(userId, 'userId'),
+          role: { $in: [Role.DOCTOR, Role.RECEPTIONIST] },
+          isActive: true,
+          isDeleted: false,
+          $or: [{ passwordHash: { $exists: false } }, { passwordHash: null }],
+        },
+        { $set: { passwordHash, isVerified: true, lastLoginAt: new Date() } },
+        { new: true },
+      )
+      .select('+passwordHash');
   }
 
   async findByUsername(username: string): Promise<UserDocument | null> {
@@ -122,7 +153,7 @@ export class UsersService {
     details?: { username?: string; email?: string; password?: string },
   ): Promise<{ user: UserDocument; isNew: boolean }> {
     const normalized = normalizeMobileNumber(mobileNumber);
-    let user = await this.userModel.findOne({ mobileNumber: normalized, isDeleted: false });
+    let user = await this.userModel.findOne({ mobileNumber: normalized, role: Role.PATIENT, isDeleted: false });
     if (user) {
       return { user, isNew: false };
     }
@@ -204,12 +235,19 @@ export class UsersService {
     role?: Role;
     page?: number;
     limit?: number;
+    userIds?: string[];
   }): Promise<PaginatedResult<UserDocument>> {
     const page = params.page || 1;
     const limit = params.limit || 20;
     const filter: Record<string, unknown> = { isDeleted: false };
 
     if (params.role) filter.role = params.role;
+    if (params.userIds) {
+      if (!params.userIds.length) {
+        return { data: [], pagination: buildPagination(page, limit, 0) };
+      }
+      filter._id = { $in: params.userIds.map((id) => toObjectId(id, 'userId')) };
+    }
     if (params.search) {
       filter.$or = [
         { fullName: { $regex: params.search, $options: 'i' } },

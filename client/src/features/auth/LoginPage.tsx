@@ -123,6 +123,12 @@ export default function LoginPage() {
               Sign In <ArrowRight className="h-4 w-4" />
             </Button>
             <p className="text-center text-sm text-muted-foreground">
+              Staff member?{' '}
+              <Link to="/activate-staff" className="text-primary font-medium hover:underline">
+                Activate your account
+              </Link>
+            </p>
+            <p className="text-center text-sm text-muted-foreground">
               New patient?{' '}
               <Link to="/register" className="text-primary font-medium hover:underline">
                 Create account

@@ -17,8 +17,10 @@ const baseQuery = fetchBaseQuery({
 
 const baseQueryWithReauth: typeof baseQuery = async (args, api, extraOptions) => {
   let result = await baseQuery(args, api, extraOptions);
+  const requestUrl = typeof args === 'string' ? args : args.url;
+  const isPublicAuthRequest = /^\/auth\/(?:send-otp|verify-otp|login|staff\/activation\/(?:send-otp|complete))(?:[?#]|$)/.test(requestUrl);
 
-  if (result.error?.status === 401) {
+  if (result.error?.status === 401 && !isPublicAuthRequest) {
     const refreshToken = (api.getState() as RootState).auth.refreshToken;
     if (refreshToken) {
       const refreshResult = await baseQuery(

@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Search, Heart } from 'lucide-react';
 import { Input } from '@/components/ui/input';
-import { Card, CardContent } from '@/components/ui/card';
+import { CardContent } from '@/components/ui/card';
+import { AdminListingCard } from '@/components/common/AdminListingCard';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -32,7 +33,7 @@ export default function AdminPatients() {
       ) : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {data.data.map((p) => (
-            <Card key={p.id}>
+            <AdminListingCard key={p.id}>
               <CardContent className="flex items-center gap-3 p-4">
                 <Avatar className="h-10 w-10"><AvatarFallback className="bg-primary/10 text-primary">{getInitials(p.user?.name ?? '')}</AvatarFallback></Avatar>
                 <div className="flex-1 min-w-0">
@@ -44,7 +45,7 @@ export default function AdminPatients() {
                   </div>
                 </div>
               </CardContent>
-            </Card>
+            </AdminListingCard>
           ))}
         </div>
       )}

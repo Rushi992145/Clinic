@@ -1,5 +1,6 @@
 import { ScrollText } from 'lucide-react';
-import { Card, CardContent } from '@/components/ui/card';
+import { CardContent } from '@/components/ui/card';
+import { AdminListingCard } from '@/components/common/AdminListingCard';
 import { Badge } from '@/components/ui/badge';
 import { PageHeader } from '@/components/common/PageHeader';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -22,7 +23,7 @@ export default function AdminAuditLogs() {
       ) : (
         <div className="space-y-2">
           {data.data.map((log) => (
-            <Card key={log.id}>
+            <AdminListingCard key={log.id}>
               <CardContent className="flex items-center gap-3 p-3">
                 <Avatar className="h-8 w-8 flex-shrink-0">
                   <AvatarFallback className="text-xs bg-muted">{getInitials(log.user?.name ?? 'S')}</AvatarFallback>
@@ -36,7 +37,7 @@ export default function AdminAuditLogs() {
                   <p className="text-xs text-muted-foreground">{formatDateTime(log.createdAt)}{log.ipAddress ? ` · ${log.ipAddress}` : ''}</p>
                 </div>
               </CardContent>
-            </Card>
+            </AdminListingCard>
           ))}
         </div>
       )}

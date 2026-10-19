@@ -26,6 +26,6 @@ import { AppointmentsModule } from '../appointments/appointments.module';
     { provide: EMAIL_PROVIDER, useClass: EmailJsProvider },
     { provide: WHATSAPP_PROVIDER, useClass: TwilioWhatsAppProvider },
   ],
-  exports: [NotificationsService],
+  exports: [NotificationsService, WHATSAPP_PROVIDER],
 })
 export class NotificationsModule {}

@@ -5,6 +5,7 @@ import {
   IsOptional,
   IsString,
   Length,
+  MaxLength,
   Matches,
   MinLength,
 } from 'class-validator';
@@ -28,6 +29,26 @@ export class LoginDto {
   @IsString()
   @IsNotEmpty()
   @MinLength(8, { message: 'Password must be at least 8 characters' })
+  password!: string;
+}
+
+export class StaffActivationDto {
+  @ApiProperty({ example: '9876543210' })
+  @IsString()
+  @IsNotEmpty()
+  @Matches(/^[+]?[0-9\s\-()]{10,15}$/, { message: 'Invalid mobile number format' })
+  mobileNumber!: string;
+
+  @ApiProperty({ example: '123456' })
+  @IsString()
+  @Length(6, 6)
+  @Matches(/^\d{6}$/, { message: 'OTP must be 6 digits' })
+  otp!: string;
+
+  @ApiProperty({ example: 'StrongPass123' })
+  @IsString()
+  @MinLength(8, { message: 'Password must be at least 8 characters' })
+  @MaxLength(128, { message: 'Password must be at most 128 characters' })
   password!: string;
 }
 

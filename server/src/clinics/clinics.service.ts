@@ -44,6 +44,16 @@ export class ClinicsService {
     return { message: 'Clinic updated', data: clinic };
   }
 
+  async remove(id: string) {
+    const clinic = await this.clinicModel.findOneAndUpdate(
+      { _id: toObjectId(id), isDeleted: false },
+      { $set: { isDeleted: true, isActive: false } },
+      { new: true },
+    );
+    if (!clinic) throw new NotFoundException('Clinic not found');
+    return { message: 'Clinic removed', data: null };
+  }
+
   async getDocument(id: string): Promise<ClinicDocument> {
     const clinic = await this.clinicModel.findOne({
       _id: toObjectId(id),

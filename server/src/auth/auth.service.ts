@@ -41,6 +41,56 @@ export class AuthService {
     return this.otpService.sendOtp(normalized);
   }
 
+  async sendStaffActivationOtp(mobileNumber: string) {
+    const normalized = normalizeMobileNumber(mobileNumber);
+    const genericMessage = 'If this is an eligible staff account, an activation code has been sent.';
+    const pendingStaff = await this.usersService.findPendingStaffActivation(normalized);
+
+    if (!pendingStaff) return { message: genericMessage };
+
+    const result = await this.otpService.sendOtp(normalized);
+    return {
+      message: genericMessage,
+      ...(result.devOtp ? { devOtp: result.devOtp } : {}),
+    };
+  }
+
+  async activateStaffAccount(
+    mobileNumber: string,
+    otp: string,
+    password: string,
+    meta?: { ipAddress?: string; userAgent?: string },
+  ) {
+    const normalized = normalizeMobileNumber(mobileNumber);
+    const pendingStaff = await this.usersService.findPendingStaffActivation(normalized);
+    if (!pendingStaff) {
+      throw new UnauthorizedException('Invalid activation code or ineligible staff account');
+    }
+
+    await this.otpService.verifyOtp(normalized, otp);
+    const passwordHash = await bcrypt.hash(password, 10);
+    const user = await this.usersService.setInitialStaffPassword(
+      pendingStaff._id.toString(),
+      passwordHash,
+    );
+    if (!user) {
+      throw new ConflictException('Staff account has already been activated');
+    }
+
+    const tokens = await this.issueTokens(user._id.toString(), user.role, user.mobileNumber, meta);
+    const freshUser = await this.usersService.findById(user._id.toString());
+
+    return {
+      message: 'Staff account activated',
+      data: {
+        user: this.usersService.toSafeUser(freshUser),
+        accessToken: tokens.accessToken,
+        refreshToken: tokens.refreshToken,
+        expiresIn: this.configService.get<string>('app.jwt.accessExpiresIn'),
+      },
+    };
+  }
+
   async login(identifier: string, password: string, meta?: { ipAddress?: string; userAgent?: string }) {
     const user = await this.usersService.findByIdentifier(identifier);
     if (!user || !user.passwordHash) {
@@ -79,9 +129,9 @@ export class AuthService {
     details?: { username?: string; email?: string; password?: string },
   ) {
     const normalized = normalizeMobileNumber(mobileNumber);
-    await this.otpService.verifyOtp(normalized, otp);
+    const existingUser = await this.usersService.findByMobile(normalized, Role.PATIENT);
 
-    const existingUser = await this.usersService.findByMobile(normalized);
+    await this.otpService.verifyOtp(normalized, otp);
     if (existingUser && (details?.username || details?.email || details?.password)) {
       throw new ConflictException('Mobile number already registered. Please sign in with your username/email and password.');
     }

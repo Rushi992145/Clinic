@@ -64,7 +64,6 @@ export default function PatientProfile() {
         : (patientProfile?.emergencyContact?.mobileNumber ?? user?.mobileNumber ?? user?.mobile ?? ''),
       medicalHistory: patientProfile?.medicalHistory ?? '',
     });
-    console.log("bloodGroupValue", bloodGroupValue);
   }, [responseData, user, patientProfile, reset]);
 
   const onSubmit = async (data: PatientProfileFormData) => {

@@ -17,6 +17,21 @@ export function isValidObjectId(id: string): boolean {
   return Types.ObjectId.isValid(id);
 }
 
+/** Extract a MongoDB id string from an ObjectId, populated document, or raw string. */
+export function refIdToString(value: unknown): string | undefined {
+  if (value == null) return undefined;
+  if (value instanceof Types.ObjectId) return value.toString();
+  if (typeof value === 'string') {
+    return value && Types.ObjectId.isValid(value) ? value : undefined;
+  }
+  if (typeof value === 'object' && '_id' in value) {
+    const nested = (value as { _id?: unknown })._id;
+    if (nested instanceof Types.ObjectId) return nested.toString();
+    if (typeof nested === 'string' && Types.ObjectId.isValid(nested)) return nested;
+  }
+  return undefined;
+}
+
 /** Validate Indian mobile: 10 digits starting with 6-9, optional +91 */
 export function normalizeMobileNumber(mobile: string): string {
   const cleaned = mobile.replace(/[\s\-()]/g, '');

@@ -1,5 +1,6 @@
 import {
   Controller,
+  Delete,
   Get,
   Post,
   Patch,
@@ -10,6 +11,8 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
+import { Transform } from 'class-transformer';
+import { IsBoolean, IsMongoId, IsOptional, IsString } from 'class-validator';
 import { DoctorsService } from './doctors.service';
 import { CreateDoctorDto, UpdateDoctorDto, UpdateDoctorStatusDto } from './dto/doctor.dto';
 import { CurrentUser, Roles, Public } from '../common/decorators';
@@ -18,6 +21,21 @@ import { Role } from '../common/enums';
 import { PaginationQueryDto } from '../common/dto/pagination.dto';
 import { SchedulesService } from '../schedules/schedules.service';
 import { UpdateScheduleDto } from '../schedules/dto/schedule.dto';
+
+class ListDoctorsQueryDto extends PaginationQueryDto {
+  @IsOptional()
+  @IsMongoId()
+  specialization?: string;
+
+  @IsOptional()
+  @IsString()
+  search?: string;
+
+  @IsOptional()
+  @Transform(({ value }) => value === undefined ? undefined : value === true || value === 'true')
+  @IsBoolean()
+  isAvailable?: boolean;
+}
 
 @ApiTags('Doctors')
 @Controller({ path: 'doctors', version: '1' })
@@ -45,12 +63,8 @@ export class DoctorsController {
   @Get()
   @Public()
   @ApiOperation({ summary: 'List doctors' })
-  findAll(
-    @Query() pagination: PaginationQueryDto,
-    @Query('specialization') specialization?: string,
-    @Query('search') search?: string,
-  ) {
-    return this.doctorsService.findAll({ ...pagination, specialization, search });
+  findAll(@Query() query: ListDoctorsQueryDto) {
+    return this.doctorsService.findAll(query);
   }
 
   @Get('me')
@@ -58,6 +72,33 @@ export class DoctorsController {
   @Roles(Role.DOCTOR)
   getMe(@CurrentUser() user: AuthUser) {
     return this.doctorsService.findOne(user.userId);
+  }
+
+  @Patch('me')
+  @ApiBearerAuth()
+  @Roles(Role.DOCTOR)
+  updateMe(
+    @Body() dto: UpdateDoctorDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.doctorsService.update(user.userId, dto, user);
+  }
+
+  @Get('me/schedule')
+  @ApiBearerAuth()
+  @Roles(Role.DOCTOR)
+  getMySchedule(@CurrentUser() user: AuthUser) {
+    return this.schedulesService.getByDoctor(user.userId);
+  }
+
+  @Patch('me/schedule')
+  @ApiBearerAuth()
+  @Roles(Role.DOCTOR)
+  updateMySchedule(
+    @Body() dto: UpdateScheduleDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.schedulesService.upsert(user.userId, dto, user);
   }
 
   @Get(':id')
@@ -86,6 +127,14 @@ export class DoctorsController {
     @CurrentUser() user: AuthUser,
   ) {
     return this.doctorsService.setStatus(id, dto.isActive, user);
+  }
+
+  @Delete(':id')
+  @ApiBearerAuth()
+  @Roles(Role.ADMIN)
+  @ApiOperation({ summary: 'Remove doctor (Admin only)' })
+  remove(@Param('id') id: string, @CurrentUser() user: AuthUser) {
+    return this.doctorsService.remove(id, user);
   }
 
   @Get(':id/schedule')

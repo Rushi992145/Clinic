@@ -56,6 +56,9 @@ export class Consultation {
   @Prop()
   followUpDate?: Date;
 
+  @Prop()
+  followUpNotes?: string;
+
   @Prop({ default: false })
   isCompleted!: boolean;
 

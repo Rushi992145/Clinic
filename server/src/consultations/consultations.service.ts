@@ -27,6 +27,40 @@ export class ConsultationsService {
     private readonly auditLogsService: AuditLogsService,
   ) {}
 
+  async startForAppointment(appointmentId: string, actor: AuthUser) {
+    const appointment = await this.appointmentsService.getDocument(appointmentId);
+    if (actor.role === Role.DOCTOR && actor.userId !== appointment.doctorId.toString()) {
+      throw new ForbiddenException('Only assigned doctor can start consultation');
+    }
+    if (![Role.DOCTOR, Role.ADMIN].includes(actor.role)) {
+      throw new ForbiddenException();
+    }
+
+    const existing = await this.consultationModel.findOne({ appointmentId: appointment._id });
+    if (existing) return { message: 'Consultation resumed', data: existing };
+
+    if (appointment.status !== AppointmentStatus.IN_CONSULTATION) {
+      await this.appointmentsService.start(appointmentId, actor);
+    }
+    return this.create({ appointmentId }, actor);
+  }
+
+  async complete(id: string, actor: AuthUser) {
+    const consultation = await this.consultationModel.findById(toObjectId(id));
+    if (!consultation) throw new NotFoundException('Consultation not found');
+    if (actor.role === Role.DOCTOR && actor.userId !== consultation.doctorId.toString()) {
+      throw new ForbiddenException('Only assigned doctor can complete consultation');
+    }
+    if (![Role.DOCTOR, Role.ADMIN].includes(actor.role)) {
+      throw new ForbiddenException();
+    }
+
+    await this.appointmentsService.complete(consultation.appointmentId.toString(), actor);
+    consultation.isCompleted = true;
+    await consultation.save();
+    return { message: 'Consultation completed', data: consultation };
+  }
+
   async create(dto: CreateConsultationDto, actor: AuthUser) {
     const appointment = await this.appointmentsService.getDocument(dto.appointmentId);
 

@@ -8,6 +8,28 @@ export const notificationApi = baseApi.injectEndpoints({
       { page?: number; limit?: number; isRead?: boolean }
     >({
       query: (params) => ({ url: '/notifications', params }),
+      transformResponse: (response: unknown): PaginatedResponse<Notification> => {
+        const payload = (response as {
+          data?: {
+            data?: Array<Record<string, any>>;
+            pagination?: { page?: number; limit?: number; total?: number; totalPages?: number };
+          };
+        })?.data;
+        const pagination = payload?.pagination ?? {};
+        const items = Array.isArray(payload?.data) ? payload.data : [];
+
+        return {
+          data: items.map((item) => ({
+            ...item,
+            id: item.id ?? item._id?.toString?.() ?? '',
+            isRead: item.isRead ?? item.status === 'READ',
+          } as Notification)),
+          total: pagination.total ?? items.length,
+          page: pagination.page ?? 1,
+          limit: pagination.limit ?? items.length,
+          totalPages: pagination.totalPages ?? (items.length ? 1 : 0),
+        };
+      },
       providesTags: ['Notification'],
     }),
     getUnreadCount: builder.query<{ count: number }, void>({

@@ -36,6 +36,8 @@ export interface OtpSendResponseData {
   message: string;
   devOtp?: string;
   expiresIn?: number;
+  expiresInMinutes?: number;
+  resendAvailableInSeconds?: number;
 }
 
 export type OtpSendResponse = ApiEnvelope<OtpSendResponseData>;
@@ -56,6 +58,7 @@ export interface PaginatedResponse<T> {
 
 export interface Specialization {
   id: string;
+  code?: string;
   name: string;
   description?: string;
   isActive: boolean;
@@ -63,6 +66,8 @@ export interface Specialization {
 
 export interface DoctorProfile {
   id: string;
+  /** Auth user id — use for appointments and schedules */
+  userId?: string;
   user: User;
   specialization: Specialization;
   qualification: string;
@@ -93,10 +98,10 @@ export type AppointmentStatus =
   | 'PENDING'
   | 'CONFIRMED'
   | 'CHECKED_IN'
-  | 'CONSULTATION_STARTED'
+  | 'WAITING'
+  | 'IN_CONSULTATION'
   | 'COMPLETED'
   | 'CANCELLED'
-  | 'RESCHEDULED'
   | 'NO_SHOW';
 
 export interface TimeSlot {
@@ -178,6 +183,21 @@ export interface MedicalReport {
   uploadedAt: string;
 }
 
+export interface MedicalRecord {
+  id: string;
+  doctor?: { name: string };
+  summary?: string;
+  diagnosis?: string;
+  visitDate?: string;
+  createdAt?: string;
+  consultation?: {
+    symptoms?: string[];
+    diagnosis?: string;
+    treatmentPlan?: string;
+    followUpDate?: string;
+  };
+}
+
 export interface Notification {
   id: string;
   userId: string;
@@ -201,10 +221,28 @@ export interface Schedule {
   breakEnd?: string;
 }
 
+export interface DoctorScheduleConfig {
+  id: string;
+  weeklySchedule: Array<{
+    day: string;
+    startTime: string;
+    endTime: string;
+    isWorking: boolean;
+    breaks: Array<{ startTime: string; endTime: string }>;
+  }>;
+  slotDurationMinutes: number;
+  timezone: string;
+  isActive: boolean;
+}
+
 export interface Clinic {
   id: string;
   name: string;
   address: string;
+  addressLine1?: string;
+  city?: string;
+  state?: string;
+  pincode?: string;
   phone: string;
   email?: string;
   isActive: boolean;

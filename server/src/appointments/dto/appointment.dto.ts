@@ -9,6 +9,7 @@ import {
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { AppointmentStatus } from '../../common/enums';
+import { PaginationQueryDto } from '../../common/dto/pagination.dto';
 
 export class CreateAppointmentDto {
   @ApiProperty()
@@ -69,7 +70,12 @@ export class CancelAppointmentDto {
   reason?: string;
 }
 
-export class ListAppointmentsQueryDto {
+export class UpdateAppointmentStatusDto {
+  @IsEnum(AppointmentStatus)
+  status!: AppointmentStatus;
+}
+
+export class ListAppointmentsQueryDto extends PaginationQueryDto {
   @IsOptional() @IsMongoId() doctorId?: string;
   @IsOptional() @IsMongoId() patientId?: string;
   @IsOptional() @IsMongoId() clinicId?: string;

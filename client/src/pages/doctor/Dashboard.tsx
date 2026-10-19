@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/common/EmptyState';
-import { useGetTodayAppointmentsQuery, useUpdateAppointmentStatusMutation } from '@/api/appointmentApi';
+import { useGetTodayAppointmentsQuery, useStartAppointmentMutation } from '@/api/appointmentApi';
 import { useAuth } from '@/hooks/useAuth';
 import { formatTime, getInitials } from '@/utils';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -14,18 +14,18 @@ import { toast } from 'sonner';
 export default function DoctorDashboard() {
   const { user } = useAuth();
   const { data: todayApts, isLoading } = useGetTodayAppointmentsQuery();
-  const [updateStatus] = useUpdateAppointmentStatusMutation();
+  const [startAppointment] = useStartAppointmentMutation();
 
   const stats = {
     total: todayApts?.length ?? 0,
-    checkedIn: todayApts?.filter(a => a.status === 'CHECKED_IN').length ?? 0,
+    checkedIn: todayApts?.filter(a => ['WAITING', 'CHECKED_IN'].includes(a.status)).length ?? 0,
     completed: todayApts?.filter(a => a.status === 'COMPLETED').length ?? 0,
     pending: todayApts?.filter(a => ['PENDING', 'CONFIRMED'].includes(a.status)).length ?? 0,
   };
 
   const handleStart = async (id: string) => {
     try {
-      await updateStatus({ id, status: 'CONSULTATION_STARTED' }).unwrap();
+      await startAppointment(id).unwrap();
       toast.success('Consultation started');
     } catch {
       toast.error('Failed to start consultation');
@@ -84,12 +84,12 @@ export default function DoctorDashboard() {
                     <p className="text-xs text-muted-foreground">{formatTime(apt.slot?.startTime)} · {apt.reason}</p>
                   </div>
                   <StatusBadge status={apt.status} />
-                  {apt.status === 'CHECKED_IN' && (
+                  {['WAITING', 'CHECKED_IN'].includes(apt.status) && (
                     <Button size="sm" onClick={() => handleStart(apt.id)} className="flex-shrink-0">
                       Start
                     </Button>
                   )}
-                  {apt.status === 'CONSULTATION_STARTED' && (
+                  {apt.status === 'IN_CONSULTATION' && (
                     <Button size="sm" variant="outline" asChild className="flex-shrink-0">
                       <Link to="/app/doctor/consultations">Continue</Link>
                     </Button>

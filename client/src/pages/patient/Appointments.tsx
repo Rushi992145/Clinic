@@ -53,8 +53,11 @@ export default function PatientAppointments() {
             <SelectItem value="all">All Status</SelectItem>
             <SelectItem value="PENDING">Pending</SelectItem>
             <SelectItem value="CONFIRMED">Confirmed</SelectItem>
+            <SelectItem value="WAITING">Waiting</SelectItem>
+            <SelectItem value="IN_CONSULTATION">In Consultation</SelectItem>
             <SelectItem value="COMPLETED">Completed</SelectItem>
             <SelectItem value="CANCELLED">Cancelled</SelectItem>
+            <SelectItem value="NO_SHOW">No Show</SelectItem>
           </SelectContent>
         </Select>
       </PageHeader>

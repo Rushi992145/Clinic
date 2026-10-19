@@ -12,13 +12,14 @@ import { AppointmentsService } from './appointments.service';
 import { SchedulesService } from '../schedules/schedules.service';
 import {
   CreateAppointmentDto,
+  ListAppointmentsQueryDto,
   RescheduleAppointmentDto,
   CancelAppointmentDto,
+  UpdateAppointmentStatusDto,
 } from './dto/appointment.dto';
 import { CurrentUser, Roles } from '../common/decorators';
 import type { AuthUser } from '../common/decorators';
 import { Role, AppointmentStatus } from '../common/enums';
-import { PaginationQueryDto } from '../common/dto/pagination.dto';
 import { IsDateString, IsMongoId, IsOptional } from 'class-validator';
 
 class AvailableSlotsQuery {
@@ -59,21 +60,21 @@ export class AppointmentsController {
   @Roles(Role.ADMIN, Role.RECEPTIONIST, Role.DOCTOR, Role.PATIENT)
   findAll(
     @CurrentUser() user: AuthUser,
-    @Query() pagination: PaginationQueryDto,
-    @Query('doctorId') doctorId?: string,
-    @Query('patientId') patientId?: string,
-    @Query('clinicId') clinicId?: string,
-    @Query('status') status?: AppointmentStatus,
-    @Query('date') date?: string,
+    @Query() query: ListAppointmentsQueryDto,
   ) {
-    return this.appointmentsService.findAll(user, {
-      ...pagination,
-      doctorId,
-      patientId,
-      clinicId,
-      status,
-      date,
-    });
+    return this.appointmentsService.findAll(user, query);
+  }
+
+  @Get('today')
+  @Roles(Role.ADMIN, Role.RECEPTIONIST, Role.DOCTOR, Role.PATIENT)
+  today(@CurrentUser() user: AuthUser) {
+    return this.appointmentsService.findToday(user);
+  }
+
+  @Get('queue')
+  @Roles(Role.ADMIN, Role.RECEPTIONIST)
+  getTodayQueue() {
+    return this.appointmentsService.getTodayQueue();
   }
 
   @Get('queue/:clinicId')
@@ -100,6 +101,16 @@ export class AppointmentsController {
     @CurrentUser() user: AuthUser,
   ) {
     return this.appointmentsService.reschedule(id, dto, user);
+  }
+
+  @Patch(':id/status')
+  @Roles(Role.ADMIN, Role.RECEPTIONIST)
+  updateStatus(
+    @Param('id') id: string,
+    @Body() dto: UpdateAppointmentStatusDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.appointmentsService.updatePendingStatus(id, dto.status, user);
   }
 
   @Post(':id/cancel')

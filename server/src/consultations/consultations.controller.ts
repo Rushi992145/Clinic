@@ -18,6 +18,12 @@ export class ConsultationsController {
     return this.service.create(dto, user);
   }
 
+  @Post('start')
+  @Roles(Role.DOCTOR, Role.ADMIN)
+  start(@Body() dto: CreateConsultationDto, @CurrentUser() user: AuthUser) {
+    return this.service.startForAppointment(dto.appointmentId, user);
+  }
+
   @Get(':id')
   @Roles(Role.DOCTOR, Role.ADMIN, Role.PATIENT)
   findOne(@Param('id') id: string, @CurrentUser() user: AuthUser) {
@@ -32,5 +38,11 @@ export class ConsultationsController {
     @CurrentUser() user: AuthUser,
   ) {
     return this.service.update(id, dto, user);
+  }
+
+  @Post(':id/complete')
+  @Roles(Role.DOCTOR, Role.ADMIN)
+  complete(@Param('id') id: string, @CurrentUser() user: AuthUser) {
+    return this.service.complete(id, user);
   }
 }

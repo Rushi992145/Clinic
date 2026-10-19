@@ -1,0 +1,1 @@
+"""Patient booking MCP application."""

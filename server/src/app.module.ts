@@ -28,6 +28,8 @@ import { AuditLogsModule } from './audit-logs/audit-logs.module';
 import { AdminModule } from './admin/admin.module';
 import { HealthModule } from './health/health.module';
 import { CloudinaryModule } from './integrations/cloudinary/cloudinary.module';
+import { AgentModule } from './agent/agent.module';
+import { WhatsAppModule } from './whatsapp/whatsapp.module';
 
 @Module({
   imports: [
@@ -53,6 +55,8 @@ import { CloudinaryModule } from './integrations/cloudinary/cloudinary.module';
     }),
     ScheduleModule.forRoot(),
     CloudinaryModule,
+    AgentModule,
+    WhatsAppModule,
     AuthModule,
     UsersModule,
     PatientsModule,

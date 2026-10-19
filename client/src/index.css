@@ -167,6 +167,35 @@ body {
   border-color: var(--primary);
 }
 
+/* Doctor calendar */
+.doctor-calendar .rbc-toolbar { display: none; }
+.doctor-calendar .rbc-calendar { color: var(--foreground); }
+.doctor-calendar .rbc-time-view,
+.doctor-calendar .rbc-month-view { border: 0; border-radius: 0; }
+.doctor-calendar .rbc-time-header,
+.doctor-calendar .rbc-time-content,
+.doctor-calendar .rbc-time-view,
+.doctor-calendar .rbc-month-row { border-color: var(--border); }
+.doctor-calendar .rbc-time-header-content { border-left-color: var(--border); }
+.doctor-calendar .rbc-time-header-gutter,
+.doctor-calendar .rbc-time-gutter { color: var(--muted-foreground); font-size: 0.7rem; }
+.doctor-calendar .rbc-time-slot { border-top-color: color-mix(in oklab, var(--border) 65%, transparent); }
+.doctor-calendar .rbc-header { background: var(--muted); border-color: var(--border); padding: 10px 8px; }
+.doctor-calendar .rbc-header a { color: var(--foreground); }
+.doctor-calendar .rbc-current-time-indicator { background-color: var(--destructive); height: 2px; }
+.doctor-calendar .rbc-event { border-left: 3px solid color-mix(in oklab, var(--primary) 70%, white); box-shadow: 0 2px 4px oklch(0.15 0.02 240 / 0.12); padding: 4px 6px !important; }
+.doctor-calendar .rbc-event-content { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.doctor-calendar .rbc-event.calendar-status-pending { background: oklch(0.75 0.16 85) !important; color: oklch(0.25 0.08 75); }
+.doctor-calendar .rbc-event.calendar-status-confirmed { background: oklch(0.55 0.14 220) !important; }
+.doctor-calendar .rbc-event.calendar-status-waiting,
+.doctor-calendar .rbc-event.calendar-status-checked_in { background: oklch(0.62 0.16 55) !important; }
+.doctor-calendar .rbc-event.calendar-status-in_consultation { background: oklch(0.52 0.16 285) !important; }
+.doctor-calendar .rbc-event.calendar-status-completed { background: oklch(0.52 0.15 145) !important; }
+.doctor-calendar .rbc-event.calendar-status-cancelled,
+.doctor-calendar .rbc-event.calendar-status-no_show { background: var(--muted-foreground) !important; opacity: 0.75; }
+.doctor-calendar .rbc-off-range-bg { background: color-mix(in oklab, var(--muted) 55%, transparent); }
+.doctor-calendar .rbc-date-cell { padding: 7px 8px; }
+
 /* Skeleton animation */
 @keyframes shimmer {
   0% { background-position: -200% 0; }

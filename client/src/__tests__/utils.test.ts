@@ -54,7 +54,7 @@ describe('formatFileSize', () => {
 
 describe('getAppointmentStatusColor', () => {
   it('returns a non-empty string for every known status', () => {
-    const statuses = ['PENDING', 'CONFIRMED', 'CHECKED_IN', 'CONSULTATION_STARTED', 'COMPLETED', 'CANCELLED', 'RESCHEDULED', 'NO_SHOW'] as const;
+    const statuses = ['PENDING', 'CONFIRMED', 'CHECKED_IN', 'WAITING', 'IN_CONSULTATION', 'COMPLETED', 'CANCELLED', 'NO_SHOW'] as const;
     statuses.forEach((status) => {
       const result = getAppointmentStatusColor(status);
       expect(typeof result).toBe('string');

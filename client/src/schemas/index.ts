@@ -9,6 +9,17 @@ export const otpSchema = z.object({
 
 export const sendOtpSchema = z.object({ mobile: mobileSchema });
 
+export const staffActivationSchema = z
+  .object({
+    otp: z.string().length(6, 'OTP must be 6 digits').regex(/^\d{6}$/, 'OTP must be numeric'),
+    password: z.string().min(8, 'Password must be at least 8 characters').max(128),
+    confirmPassword: z.string(),
+  })
+  .refine((values) => values.password === values.confirmPassword, {
+    message: 'Passwords do not match',
+    path: ['confirmPassword'],
+  });
+
 export const loginSchema = z.object({
   identifier: z.string().min(3, 'Enter your username or email').max(100),
   password: z.string().min(8, 'Password must be at least 8 characters').max(128),
@@ -98,6 +109,7 @@ export const createDoctorSchema = z.object({
   name: z.string().min(2).max(100),
   mobile: mobileSchema,
   email: z.email().optional().or(z.literal('')),
+  clinicId: z.string().min(1, 'Select clinic'),
   specializationId: z.string().min(1, 'Select specialization'),
   qualification: z.string().min(2),
   experience: z.preprocess((v) => (v === '' || v == null ? undefined : Number(v)), z.number().min(0).max(60)),
@@ -120,6 +132,7 @@ export const scheduleSchema = z.object({
 
 export type OtpFormData = z.infer<typeof otpSchema>;
 export type SendOtpFormData = z.infer<typeof sendOtpSchema>;
+export type StaffActivationFormData = z.infer<typeof staffActivationSchema>;
 export type LoginFormData = z.infer<typeof loginSchema>;
 export type RegisterFormData = z.infer<typeof registerSchema>;
 export type AppointmentBookingFormData = z.infer<typeof appointmentBookingSchema>;

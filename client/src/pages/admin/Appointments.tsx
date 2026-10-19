@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Calendar } from 'lucide-react';
-import { Card, CardContent } from '@/components/ui/card';
+import { CardContent } from '@/components/ui/card';
+import { AdminListingCard } from '@/components/common/AdminListingCard';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { PageHeader } from '@/components/common/PageHeader';
 import { StatusBadge } from '@/components/common/StatusBadge';
@@ -41,7 +42,7 @@ export default function AdminAppointments() {
       ) : (
         <div className="space-y-2">
           {data.data.map((apt) => (
-            <Card key={apt.id}>
+            <AdminListingCard key={apt.id}>
               <CardContent className="flex items-center gap-3 p-4">
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
@@ -53,7 +54,7 @@ export default function AdminAppointments() {
                   <p className="text-xs text-muted-foreground">{formatDate(apt.slot?.startTime)} · {formatTime(apt.slot?.startTime)} · {apt.reason}</p>
                 </div>
               </CardContent>
-            </Card>
+            </AdminListingCard>
           ))}
         </div>
       )}

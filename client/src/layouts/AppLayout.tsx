@@ -6,11 +6,13 @@ import { useAppSelector } from '@/app/hooks';
 import { useSocket } from '@/hooks/useSocket';
 import { useTheme } from '@/hooks/useTheme';
 import { cn } from '@/utils';
+import PatientAgentChat from '@/components/common/PatientAgentChat';
 
 export default function AppLayout() {
   useSocket();
   useTheme();
   const sidebarOpen = useAppSelector((s) => s.ui.sidebarOpen);
+  const userRole = useAppSelector((s) => s.auth.user?.role);
 
   return (
     <div className="min-h-screen bg-background flex">
@@ -22,6 +24,7 @@ export default function AppLayout() {
         </main>
       </div>
       <Toaster richColors position="top-right" />
+      {userRole === 'PATIENT' && <PatientAgentChat />}
     </div>
   );
 }

@@ -2,6 +2,7 @@ import {
   Injectable,
   BadRequestException,
   UnauthorizedException,
+  ServiceUnavailableException,
   Logger,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
@@ -36,6 +37,7 @@ export class OtpService {
       authToken: string;
       smsFrom: string;
       enabled: boolean;
+      sendInDevelopment: boolean;
     };
   }
 
@@ -98,7 +100,7 @@ export class OtpService {
     const otpHash = await bcrypt.hash(code, 10);
     const expiresAt = new Date(Date.now() + expiryMinutes * 60 * 1000);
 
-    await this.otpModel.create({
+    const otpRecord = await this.otpModel.create({
       mobileNumber,
       otpHash,
       expiresAt,
@@ -111,13 +113,21 @@ export class OtpService {
     const isDev = nodeEnv === 'development' || nodeEnv === 'test';
     const twilioEnabled = !!this.twilioConfig?.enabled;
 
-    if (twilioEnabled) {
+    if (twilioEnabled && (!isDev || this.twilioConfig.sendInDevelopment)) {
       try {
         await this.sendSmsOtp(mobileNumber, code);
         this.logger.log(`OTP SMS sent to ${mobileNumber}`);
       } catch (error) {
         const message = error instanceof Error ? error.message : 'Unknown error';
         this.logger.error(`Failed to send OTP SMS to ${mobileNumber}: ${message}`);
+        // Do not leave an unusable OTP behind. Otherwise a failed Twilio
+        // delivery still blocks the patient during the resend cooldown.
+        otpRecord.isUsed = true;
+        otpRecord.usedAt = new Date();
+        await otpRecord.save();
+        throw new ServiceUnavailableException(
+          'OTP could not be delivered. Please verify the phone number and SMS provider configuration.',
+        );
       }
     } else if (isDev) {
       this.logger.log(`DEV OTP for ${mobileNumber}: [REDACTED - check response.devOtp]`);

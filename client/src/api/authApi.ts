@@ -6,6 +6,16 @@ export const authApi = baseApi.injectEndpoints({
     sendOtp: builder.mutation<OtpSendResponse, { mobileNumber: string }>({
       query: (body) => ({ url: '/auth/send-otp', method: 'POST', body }),
     }),
+    sendStaffActivationOtp: builder.mutation<OtpSendResponse, { mobileNumber: string }>({
+      query: (body) => ({ url: '/auth/staff/activation/send-otp', method: 'POST', body }),
+    }),
+    activateStaffAccount: builder.mutation<AuthResponse, {
+      mobileNumber: string;
+      otp: string;
+      password: string;
+    }>({
+      query: (body) => ({ url: '/auth/staff/activation/complete', method: 'POST', body }),
+    }),
     login: builder.mutation<AuthResponse, { identifier: string; password: string }>({
       query: (body) => ({ url: '/auth/login', method: 'POST', body }),
       invalidatesTags: ['Auth', 'User'],
@@ -40,6 +50,8 @@ export const authApi = baseApi.injectEndpoints({
 
 export const {
   useSendOtpMutation,
+  useSendStaffActivationOtpMutation,
+  useActivateStaffAccountMutation,
   useLoginMutation,
   useVerifyOtpMutation,
   useGetMeQuery,

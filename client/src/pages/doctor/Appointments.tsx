@@ -30,7 +30,8 @@ export default function DoctorAppointments() {
             <SelectItem value="PENDING">Pending</SelectItem>
             <SelectItem value="CONFIRMED">Confirmed</SelectItem>
             <SelectItem value="CHECKED_IN">Checked In</SelectItem>
-            <SelectItem value="CONSULTATION_STARTED">In Consultation</SelectItem>
+            <SelectItem value="WAITING">Waiting</SelectItem>
+            <SelectItem value="IN_CONSULTATION">In Consultation</SelectItem>
             <SelectItem value="COMPLETED">Completed</SelectItem>
             <SelectItem value="CANCELLED">Cancelled</SelectItem>
           </SelectContent>

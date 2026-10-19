@@ -15,7 +15,7 @@ const TIMING_LABELS: Record<string, string> = {
 };
 
 export default function PatientPrescriptions() {
-  const { data: prescriptions, isLoading } = useGetPrescriptionsQuery({});
+  const { data: prescriptions, isLoading } = useGetPrescriptionsQuery({ limit: 100 });
 
   return (
     <div className="space-y-6">

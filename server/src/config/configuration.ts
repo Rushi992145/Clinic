@@ -50,6 +50,13 @@ export default registerAs('app', () => ({
     whatsappFrom: process.env.TWILIO_WHATSAPP_FROM || '',
     smsFrom: process.env.TWILIO_SMS_FROM || '',
     enabled: process.env.TWILIO_ENABLED === 'true',
+    sendInDevelopment: process.env.TWILIO_SEND_IN_DEVELOPMENT === 'true',
+    webhookUrl: process.env.TWILIO_WEBHOOK_URL || '',
+    validateWebhook: process.env.TWILIO_VALIDATE_WEBHOOK !== 'false',
+  },
+  agent: {
+    baseUrl: process.env.AGENT_BASE_URL || 'http://127.0.0.1:4100',
+    internalToken: process.env.AGENT_INTERNAL_TOKEN || '',
   },
   reminders: {
     hoursBefore: (process.env.REMINDER_HOURS_BEFORE || '24,1')

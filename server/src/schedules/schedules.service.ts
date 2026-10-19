@@ -6,7 +6,7 @@ import {
   DoctorScheduleDocument,
 } from './schemas/doctor-schedule.schema';
 import { UpdateScheduleDto } from './dto/schedule.dto';
-import { toObjectId, dayOfWeekFromDate, generateTimeSlots, getTimezone } from '../common/utils';
+import { toObjectId, refIdToString, dayOfWeekFromDate, generateTimeSlots, getTimezone } from '../common/utils';
 import { AuthUser } from '../common/decorators';
 import { Role, DayOfWeek } from '../common/enums';
 import { DoctorsService } from '../doctors/doctors.service';
@@ -75,7 +75,10 @@ export class SchedulesService {
   }) {
     const tz = this.configService.get<string>('app.timezone') || 'Asia/Kolkata';
     const doctorProfile = await this.doctorsService.getByUserId(params.doctorId);
-    const user = doctorProfile.userId as unknown as { isActive?: boolean };
+    const doctorUserId = refIdToString(doctorProfile.userId);
+    if (!doctorUserId) {
+      throw new NotFoundException('Doctor profile not found');
+    }
 
     if (!doctorProfile.isAvailable) {
       return { message: 'Doctor unavailable', data: [] };
@@ -85,7 +88,7 @@ export class SchedulesService {
       return { message: 'Doctor unavailable on this date', data: [] };
     }
 
-    const clinicId = params.clinicId || doctorProfile.clinicId?.toString();
+    const clinicId = params.clinicId || refIdToString(doctorProfile.clinicId);
     if (clinicId) {
       const clinic = await this.clinicsService.getDocument(clinicId);
       if (clinic.holidays?.includes(params.date)) {
@@ -94,7 +97,7 @@ export class SchedulesService {
     }
 
     const schedule = await this.scheduleModel.findOne({
-      doctorId: toObjectId(params.doctorId),
+      doctorId: toObjectId(doctorUserId, 'doctorId'),
       isActive: true,
     });
 
@@ -119,7 +122,7 @@ export class SchedulesService {
     );
 
     const booked = await this.appointmentModel.find({
-      doctorId: toObjectId(params.doctorId),
+      doctorId: toObjectId(doctorUserId, 'doctorId'),
       date: params.date,
       status: { $in: ACTIVE_STATUSES },
       isDeleted: false,
@@ -149,7 +152,7 @@ export class SchedulesService {
       message: 'Available slots',
       data: {
         date: params.date,
-        doctorId: params.doctorId,
+        doctorId: doctorUserId,
         slotDurationMinutes: schedule.slotDurationMinutes,
         slots: available,
       },

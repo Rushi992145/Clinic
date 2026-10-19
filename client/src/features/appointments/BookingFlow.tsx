@@ -5,16 +5,15 @@ import { toast } from 'sonner';
 import { ChevronRight, Check, Calendar, Clock, User, FileText } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { FormField } from '@/components/common/FormField';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { Skeleton } from '@/components/ui/skeleton';
 import { useGetAvailableSlotsQuery, useBookAppointmentMutation } from '@/api/appointmentApi';
+import AvailableSlotsPicker, { slotApiTime, slotDisplayTime } from '@/features/appointments/AvailableSlotsPicker';
 import type { DoctorProfile } from '@/types';
 import { appointmentBookingSchema, type AppointmentBookingFormData } from '@/schemas';
-import { formatDate, formatTime, getInitials } from '@/utils';
+import { formatDate, getInitials } from '@/utils';
 import { format, addDays } from 'date-fns';
 
 interface BookingFlowProps {
@@ -29,17 +28,18 @@ export default function BookingFlow({ doctor, onClose }: BookingFlowProps) {
   const [selectedDate, setSelectedDate] = useState('');
   const [selectedSlotId, setSelectedSlotId] = useState('');
   const { user } = useAuth();
+  const doctorUserId = doctor.userId ?? doctor.user?.id ?? '';
 
   const [bookAppointment, { isLoading: isBooking }] = useBookAppointmentMutation();
 
   const { data: slots, isLoading: slotsLoading } = useGetAvailableSlotsQuery(
-    { doctorId: doctor.id, date: selectedDate },
-    { skip: !selectedDate },
+    { doctorId: doctorUserId, date: selectedDate, clinicId: doctor.clinicId },
+    { skip: !selectedDate || !doctorUserId },
   );
 
   const form = useForm<AppointmentBookingFormData>({
     resolver: zodResolver(appointmentBookingSchema),
-    defaultValues: { doctorId: doctor.id, date: '', slotId: '', reason: '' },
+    defaultValues: { doctorId: doctorUserId, date: '', slotId: '', reason: '' },
   });
 
   const dates = Array.from({ length: 14 }, (_, i) => {
@@ -58,8 +58,13 @@ export default function BookingFlow({ doctor, onClose }: BookingFlowProps) {
       return;
     }
 
+    if (!doctorUserId) {
+      toast.error('Doctor account information is missing. Please refresh and try again.');
+      return;
+    }
+
     if (!doctor.clinicId) {
-      toast.error('Clinic information is not available for this doctor');
+      toast.error('This doctor is not linked to a clinic. Ask an admin to assign a clinic before booking.');
       return;
     }
 
@@ -72,11 +77,11 @@ export default function BookingFlow({ doctor, onClose }: BookingFlowProps) {
     try {
       await bookAppointment({
         patientId: user.id,
-        doctorId: doctor.id,
+        doctorId: doctorUserId,
         clinicId: doctor.clinicId,
         date: selectedSlot.date || selectedDate,
-        startTime: selectedSlot.startTime,
-        endTime: selectedSlot.endTime,
+        startTime: slotApiTime(selectedSlot.startTime, selectedDate),
+        endTime: slotApiTime(selectedSlot.endTime, selectedDate),
         reason: form.getValues('reason'),
         notes: form.getValues('notes'),
       }).unwrap();
@@ -165,34 +170,30 @@ export default function BookingFlow({ doctor, onClose }: BookingFlowProps) {
       {/* Step 2: Slot */}
       {step === 2 && (
         <div className="space-y-4">
-          <h3 className="font-medium flex items-center gap-2"><Clock className="h-4 w-4" /> Available Slots for {selectedDate}</h3>
-          {slotsLoading ? (
-            <div className="grid grid-cols-3 gap-2">{[1,2,3,4,5,6].map(i => <Skeleton key={i} className="h-10" />)}</div>
-          ) : !slots?.length ? (
-            <p className="text-sm text-muted-foreground text-center py-6">No slots available for this date.</p>
-          ) : (
-            <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
-              {slots.map((slot) => (
-                <button
-                  key={slot.id}
-                  disabled={!slot.isAvailable}
-                  onClick={() => { setSelectedSlotId(slot.id); form.setValue('slotId', slot.id); }}
-                  className={`p-2 rounded-lg border text-xs text-center transition-colors ${
-                    !slot.isAvailable ? 'opacity-40 cursor-not-allowed bg-muted' :
-                    selectedSlotId === slot.id
-                      ? 'border-primary bg-primary/10 text-primary font-medium'
-                      : 'border-border hover:border-primary hover:bg-muted'
-                  }`}
-                >
-                  {formatTime(slot.startTime)}
-                </button>
-              ))}
-            </div>
-          )}
-          <div className="flex gap-2">
+          <div>
+            <h3 className="font-medium flex items-center gap-2">
+              <Clock className="h-4 w-4 text-primary" />
+              Pick a time
+            </h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Choose an available slot with Dr. {doctor.user?.name?.split(' ')[0] ?? 'your doctor'}.
+            </p>
+          </div>
+          <AvailableSlotsPicker
+            selectedDate={selectedDate}
+            slots={slots}
+            isLoading={slotsLoading}
+            selectedSlotId={selectedSlotId}
+            onSelectSlot={(id) => {
+              setSelectedSlotId(id);
+              form.setValue('slotId', id);
+            }}
+            onPickAnotherDate={() => setStep(1)}
+          />
+          <div className="flex gap-2 pt-1">
             <Button variant="outline" onClick={() => setStep(1)} className="flex-1">Back</Button>
             <Button onClick={() => setStep(3)} disabled={!selectedSlotId} className="flex-1 gap-2">
-              Next <ChevronRight className="h-4 w-4" />
+              Continue <ChevronRight className="h-4 w-4" />
             </Button>
           </div>
         </div>
@@ -243,7 +244,11 @@ export default function BookingFlow({ doctor, onClose }: BookingFlowProps) {
             <div className="flex items-center gap-2 text-sm">
               <Clock className="h-4 w-4 text-muted-foreground" />
               <span className="text-muted-foreground">Time:</span>
-              <span className="font-medium">{selectedSlot ? formatTime(selectedSlot.startTime) : '—'}</span>
+              <span className="font-medium">
+                {selectedSlot
+                  ? `${slotDisplayTime(selectedSlot.startTime, selectedDate)} – ${slotDisplayTime(selectedSlot.endTime, selectedDate)}`
+                  : '—'}
+              </span>
             </div>
             <div className="flex items-start gap-2 text-sm">
               <FileText className="h-4 w-4 text-muted-foreground mt-0.5" />

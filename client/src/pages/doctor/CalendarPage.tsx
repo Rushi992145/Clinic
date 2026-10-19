@@ -1,53 +1,52 @@
-import { useMemo } from 'react';
-import { Calendar, dateFnsLocalizer } from 'react-big-calendar';
-import { format, parse, startOfWeek, getDay } from 'date-fns';
+import { useMemo, useState } from 'react';
+import { Calendar, dateFnsLocalizer, type View } from 'react-big-calendar';
+import { addDays, addMonths, addWeeks, format, getDay, parse, startOfWeek } from 'date-fns';
 import { enIN } from 'date-fns/locale/en-IN';
+import { ArrowRight, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, Clock3, LayoutGrid, Play, RefreshCw, Search, UserRound, XCircle } from 'lucide-react';
+import { toast } from 'sonner';
+import { useNavigate } from 'react-router-dom';
 import { Card, CardContent } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { PageHeader } from '@/components/common/PageHeader';
-import { useGetAppointmentsQuery } from '@/api/appointmentApi';
-import { toIST } from '@/utils';
+import { StatusBadge } from '@/components/common/StatusBadge';
+import { Skeleton } from '@/components/ui/skeleton';
+import { useCancelAppointmentMutation, useCompleteAppointmentMutation, useGetAppointmentsQuery, useStartAppointmentMutation } from '@/api/appointmentApi';
+import type { Appointment, AppointmentStatus } from '@/types';
+import { cn, formatDate, formatTime, getInitials } from '@/utils';
 import 'react-big-calendar/lib/css/react-big-calendar.css';
 
-const localizer = dateFnsLocalizer({
-  format,
-  parse,
-  startOfWeek: () => startOfWeek(new Date(), { weekStartsOn: 1 }),
-  getDay,
-  locales: { 'en-IN': enIN },
-});
+const localizer = dateFnsLocalizer({ format, parse, startOfWeek: () => startOfWeek(new Date(), { weekStartsOn: 1 }), getDay, locales: { 'en-IN': enIN } });
+type CalendarEvent = { id: string; title: string; start: Date; end: Date; resource: Appointment };
+const STATUS_OPTIONS: Array<{ value: AppointmentStatus | 'ALL'; label: string }> = [
+  { value: 'ALL', label: 'All appointments' }, { value: 'PENDING', label: 'Pending' }, { value: 'CONFIRMED', label: 'Confirmed' },
+  { value: 'WAITING', label: 'Waiting' }, { value: 'IN_CONSULTATION', label: 'In consultation' }, { value: 'COMPLETED', label: 'Completed' }, { value: 'CANCELLED', label: 'Cancelled' },
+];
+function getCalendarDate(value: string) { return parse(value.slice(0, 19), "yyyy-MM-dd'T'HH:mm:ss", new Date()); }
+function Stat({ label, value, icon: Icon, tone }: { label: string; value: number; icon: typeof Clock3; tone: string }) {
+  return <Card><CardContent className="flex items-center gap-3 p-4"><div className={cn('flex h-10 w-10 items-center justify-center rounded-xl', tone)}><Icon className="h-5 w-5" /></div><div><p className="text-2xl font-semibold leading-none">{value}</p><p className="mt-1 text-xs text-muted-foreground">{label}</p></div></CardContent></Card>;
+}
 
 export default function DoctorCalendar() {
-  const { data } = useGetAppointmentsQuery({ limit: 100 });
+  const navigate = useNavigate();
+  const [view, setView] = useState<View>('week'); const [date, setDate] = useState(new Date()); const [search, setSearch] = useState(''); const [status, setStatus] = useState<AppointmentStatus | 'ALL'>('ALL'); const [selected, setSelected] = useState<Appointment | null>(null);
+  const { data, isLoading, isFetching, isError, refetch } = useGetAppointmentsQuery({ limit: 100 });
+  const [startAppointment, { isLoading: isStarting }] = useStartAppointmentMutation(); const [completeAppointment, { isLoading: isCompleting }] = useCompleteAppointmentMutation(); const [cancelAppointment, { isLoading: isCancelling }] = useCancelAppointmentMutation();
+  const appointments = data?.data ?? [];
+  const filtered = useMemo(() => appointments.filter((apt) => { const name = apt.patient?.user?.name ?? ''; return (!search.trim() || `${name} ${apt.reason ?? ''}`.toLowerCase().includes(search.toLowerCase())) && (status === 'ALL' || apt.status === status); }), [appointments, search, status]);
+  const events = useMemo<CalendarEvent[]>(() => filtered.map((apt) => ({ id: apt.id, title: apt.patient?.user?.name || 'Patient appointment', start: getCalendarDate(apt.slot.startTime), end: getCalendarDate(apt.slot.endTime), resource: apt })), [filtered]);
+  const today = format(new Date(), 'yyyy-MM-dd'); const todayAppointments = appointments.filter((apt) => apt.slot.startTime.startsWith(today)); const upcoming = appointments.filter((apt) => apt.slot.startTime.slice(0, 10) >= today && !['COMPLETED', 'CANCELLED', 'NO_SHOW'].includes(apt.status));
+  const movePeriod = (value: Date, direction: number) => view === 'month' ? addMonths(value, direction) : view === 'week' ? addWeeks(value, direction) : addDays(value, direction);
+  const act = async (action: 'start' | 'complete' | 'cancel') => { if (!selected) return; try { if (action === 'start') await startAppointment(selected.id).unwrap(); if (action === 'complete') await completeAppointment(selected.id).unwrap(); if (action === 'cancel') await cancelAppointment({ id: selected.id, reason: 'Cancelled by doctor' }).unwrap(); toast.success(action === 'cancel' ? 'Appointment cancelled' : `Appointment ${action === 'start' ? 'started' : 'completed'}`); setSelected(null); } catch { toast.error('Could not update this appointment'); } };
+  const selectedCanStart = selected && ['CONFIRMED', 'CHECKED_IN', 'WAITING'].includes(selected.status); const selectedCanComplete = selected?.status === 'IN_CONSULTATION'; const selectedCanCancel = selected && !['COMPLETED', 'CANCELLED', 'NO_SHOW', 'IN_CONSULTATION'].includes(selected.status);
 
-  const events = useMemo(() => {
-    return (data?.data ?? []).map((apt) => ({
-      id: apt.id,
-      title: `${apt.patient?.user?.name} — ${apt.reason}`,
-      start: toIST(apt.slot?.startTime),
-      end: toIST(apt.slot?.endTime),
-      resource: apt,
-    }));
-  }, [data]);
-
-  return (
-    <div className="space-y-6">
-      <PageHeader title="Calendar" description="Visual view of your appointments" />
-      <Card>
-        <CardContent className="p-4">
-          <div style={{ height: 600 }}>
-            <Calendar
-              localizer={localizer}
-              events={events}
-              startAccessor="start"
-              endAccessor="end"
-              defaultView="week"
-              culture="en-IN"
-              tooltipAccessor={(e) => e.title}
-              eventPropGetter={() => ({ style: { fontSize: '0.75rem' } })}
-            />
-          </div>
-        </CardContent>
-      </Card>
-    </div>
-  );
+  return <div className="mx-auto max-w-[1600px] space-y-5">
+    <PageHeader title="Doctor calendar" description="Keep your clinic day focused and your schedule in sync"><Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching}><RefreshCw className={cn('h-4 w-4', isFetching && 'animate-spin')} />Refresh</Button><Button size="sm" onClick={() => navigate('/app/doctor/appointments')}><LayoutGrid className="h-4 w-4" />Appointments</Button></PageHeader>
+    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"><Stat label="Today" value={todayAppointments.length} icon={CalendarDays} tone="bg-primary/10 text-primary" /><Stat label="Upcoming" value={upcoming.length} icon={Clock3} tone="bg-amber-500/10 text-amber-600" /><Stat label="Completed" value={appointments.filter((a) => a.status === 'COMPLETED').length} icon={CheckCircle2} tone="bg-emerald-500/10 text-emerald-600" /><Stat label="Awaiting care" value={appointments.filter((a) => ['WAITING', 'CHECKED_IN'].includes(a.status)).length} icon={UserRound} tone="bg-violet-500/10 text-violet-600" /></div>
+    <Card className="overflow-hidden"><CardContent className="border-b border-border p-4"><div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between"><div className="relative w-full lg:max-w-xs"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search patient or reason" className="pl-9" /></div><div className="flex flex-wrap items-center gap-2"><Select value={status} onValueChange={(value) => setStatus(value as AppointmentStatus | 'ALL')}><SelectTrigger className="w-[175px]"><SelectValue /></SelectTrigger><SelectContent>{STATUS_OPTIONS.map((item) => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}</SelectContent></Select><div className="flex items-center rounded-md border border-input p-0.5"><Button variant="ghost" size="icon-sm" onClick={() => setDate((d) => movePeriod(d, -1))} aria-label="Previous period"><ChevronLeft className="h-4 w-4" /></Button><Button variant="ghost" size="sm" onClick={() => setDate(new Date())}>Today</Button><Button variant="ghost" size="icon-sm" onClick={() => setDate((d) => movePeriod(d, 1))} aria-label="Next period"><ChevronRight className="h-4 w-4" /></Button></div><div className="flex items-center rounded-md border border-input p-0.5">{(['month', 'week', 'day'] as View[]).map((item) => <Button key={item} variant={view === item ? 'secondary' : 'ghost'} size="sm" onClick={() => setView(item)}>{item[0].toUpperCase() + item.slice(1)}</Button>)}</div></div></div><p className="mt-3 text-sm font-medium">{format(date, view === 'month' ? 'MMMM yyyy' : 'EEEE, d MMMM yyyy')}</p></CardContent><CardContent className="p-3 sm:p-5">{isLoading ? <div className="space-y-3"><Skeleton className="h-8" /><Skeleton className="h-[600px]" /></div> : isError ? <div className="flex min-h-[400px] flex-col items-center justify-center gap-3 text-center"><XCircle className="h-10 w-10 text-destructive" /><p className="font-medium">Calendar could not be loaded</p><p className="text-sm text-muted-foreground">Check your connection and try again.</p><Button variant="outline" onClick={() => refetch()}>Try again</Button></div> : <div className="doctor-calendar h-[620px] min-w-[680px]"><Calendar localizer={localizer} events={events} date={date} view={view} onNavigate={setDate} onView={setView} views={['month', 'week', 'day']} popup selectable={false} onSelectEvent={(event) => setSelected(event.resource)} startAccessor="start" endAccessor="end" tooltipAccessor={(event) => `${event.title} · ${event.resource.reason || 'Consultation'}`} eventPropGetter={(event) => ({ className: `calendar-status-${event.resource.status.toLowerCase()}` })} /></div>}</CardContent></Card>
+    <Dialog open={!!selected} onOpenChange={(open) => !open && setSelected(null)}><DialogContent>{selected && <><DialogHeader><DialogTitle className="flex items-center gap-3"><Avatar className="h-10 w-10"><AvatarFallback className="bg-primary/10 text-primary">{getInitials(selected.patient?.user?.name ?? 'P')}</AvatarFallback></Avatar><span>{selected.patient?.user?.name || 'Patient appointment'}</span></DialogTitle><DialogDescription>{formatDate(selected.slot.startTime)} · {formatTime(selected.slot.startTime)}–{formatTime(selected.slot.endTime)}</DialogDescription></DialogHeader><div className="space-y-4 rounded-lg bg-muted/50 p-4 text-sm"><div className="flex items-center justify-between"><span className="text-muted-foreground">Status</span><StatusBadge status={selected.status} /></div><div className="flex items-center justify-between"><span className="text-muted-foreground">Reason</span><span className="max-w-[230px] text-right font-medium">{selected.reason || 'General consultation'}</span></div>{selected.patient?.user?.mobile && <div className="flex items-center justify-between"><span className="text-muted-foreground">Contact</span><span className="font-medium">{selected.patient.user.mobile}</span></div>}</div><DialogFooter><Button variant="ghost" onClick={() => setSelected(null)}>Close</Button>{selectedCanCancel && <Button variant="outline" onClick={() => act('cancel')} loading={isCancelling}><XCircle className="h-4 w-4" />Cancel</Button>}{selectedCanStart && <Button onClick={() => act('start')} loading={isStarting}><Play className="h-4 w-4" />Start consultation</Button>}{selectedCanComplete && <Button variant="success" onClick={() => act('complete')} loading={isCompleting}><CheckCircle2 className="h-4 w-4" />Complete</Button>}{selectedCanComplete && <Button variant="outline" onClick={() => navigate('/app/doctor/consultations')}><ArrowRight className="h-4 w-4" />Open consultations</Button>}</DialogFooter></>}</DialogContent></Dialog>
+  </div>;
 }
