@@ -14,14 +14,13 @@ from .tools.patient_booking.tools import register
 
 async def create_store() -> tuple[SessionStore, Redis | None]:
     config = settings()
+    # Do not ping Redis here. build_server() is created with asyncio.run(),
+    # while the Streamable HTTP transport starts its own event loop. An
+    # eager ping binds redis-py to the short-lived startup loop and later
+    # causes "Event loop is closed" on the first MCP tool call. Redis is
+    # intentionally connected lazily from the request loop instead.
     client = Redis.from_url(config.redis_url, decode_responses=True, socket_connect_timeout=1, socket_timeout=1)
-    try:
-        await client.ping()
-        return ResilientStore(RedisStore(client, config.session_encryption_key), MemoryStore()), client
-    except Exception:
-        await client.aclose()
-        logging.warning("Redis unavailable; using in-memory sessions")
-        return MemoryStore(), None
+    return ResilientStore(RedisStore(client, config.session_encryption_key), MemoryStore()), client
 
 
 async def build_server() -> tuple[MCPServer, ClinicApi, Redis | None]:

@@ -216,7 +216,13 @@ def register(mcp: MCPServer, api: ClinicApi, booking: PatientBookingService) -> 
         if ctx is None:
             raise ValueError("MCP request context is required")
         session = await _patient_session(booking, channel, channel_user_id, ctx)
-        _, token = booking.require_patient(session)
+        try:
+            _, token = booking.require_patient(session)
+        except ValueError:
+            return {
+                "state": "authentication_required",
+                "message": "Patient verification is required before checking appointment slots.",
+            }
         return await api.available_slots(doctor_id, clinic_id, date, token=token)
 
     @mcp.tool()
